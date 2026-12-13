@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify a diploma · DiplomaChain Kosovo</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/common.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="dot">D</span>DiplomaChain Kosovo</a>
+  <nav><a href="/issuer">Issuer portal</a><a class="active" href="/verify">Verify a diploma</a></nav>
+  <span class="spacer"></span><span id="status" class="pill">…</span>
+</div></header>
+<main>
+  <div id="ask" class="card" style="max-width:640px">
+    <h1>Verify a diploma</h1>
+    <p class="lead">Scan the QR code on the diploma, or paste the diploma ID (TAR id).</p>
+    <form id="f"><input id="tid" placeholder="urn:tar:eip155.31337:0x…"><div style="margin-top:12px"><button>Verify</button></div></form>
+  </div>
+  <div id="out" hidden>
+    <div id="verdict" class="verdict"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h2>Checks</h2>
+        <ul class="checks" id="checks"></ul>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:20px">
+          <h2>Diploma</h2>
+          <dl class="facts" id="facts"></dl>
+        </div>
+        <div class="card" style="margin-bottom:20px">
+          <h2>Extra checks (optional)</h2>
+          <label>Name printed on the diploma</label>
+          <input id="name" placeholder="Type the full name to check it matches">
+          <div id="nameRes" class="hint"></div>
+          <label>Diploma PDF you received</label>
+          <div class="drop" id="drop">Click to choose the PDF. It is hashed locally and compared with the registered fingerprint.</div>
+          <input type="file" id="file" accept="application/pdf" hidden>
+        </div>
+        <div class="card">
+          <h2>History on the registry</h2>
+          <ul class="timeline" id="hist"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const params = new URLSearchParams(location.search);
+const salt = new URLSearchParams(location.hash.slice(1)).get('s');
+let data = null;
+
+document.getElementById('f').onsubmit = (e) => { e.preventDefault(); const v = document.getElementById('tid').value.trim(); if (v) location.href = '/verify?id=' + encodeURIComponent(v); };
+
+function li(ok, label, detail) {
+  const cls = ok === true ? 'ok' : ok === false ? 'no' : 'na';
+  return `<li class="${cls}"><span class="mark">${ok === true ? '✓' : ok === false ? '✕' : '–'}</span><div><div>${escHtml(label)}</div><div class="detail">${escHtml(detail || '')}</div></div></li>`;
+}
+
+async function run(id) {
+  document.getElementById('ask').hidden = true;
+  document.getElementById('out').hidden = false;
+  document.getElementById('verdict').innerHTML = '<div><h1>Checking…</h1><p>Reading the Compellio Registry and the blockchain</p></div>';
+  const r = await api('/api/verify?id=' + encodeURIComponent(id));
+  data = r.latest?.data;
+  const v = document.getElementById('verdict');
+  v.className = 'verdict ' + r.verdict;
+  const title = { valid: 'Authentic diploma', revoked: 'Diploma revoked', invalid: 'Could not verify this diploma' }[r.verdict];
+  const sub = r.verdict === 'valid' ? `Issued by ${data.issuer.name}. Registered on the Compellio Registry and anchored on-chain.`
+    : r.verdict === 'revoked' ? `The issuer revoked this diploma: ${data.credentialStatus.reason || ''}` : 'One or more checks failed. See details below.';
+  v.innerHTML = `<div class="icon">${r.verdict === 'valid' ? '✓' : '✕'}</div><div><h1>${title}</h1><p>${escHtml(sub)}</p><div class="mono">${escHtml(r.tarId)}</div></div>`;
+  document.getElementById('checks').innerHTML = r.checks.map((c) => li(c.ok, c.label, c.detail)).join('');
+  if (data) {
+    const s = data.credentialSubject;
+    const rows = [['Holder', s.holderInitials], ['Degree', s.degree], ['Field of study', s.fieldOfStudy], ['Faculty', s.faculty], ['Graduation date', s.graduationDate], ['Average grade', s.grade], ['ECTS', s.ects], ['Diploma no.', s.diplomaNumber], ['Issuer', data.issuer.name], ['Registered', new Date(data.issuanceDate).toLocaleString()]];
+    document.getElementById('facts').innerHTML = rows.filter((x) => x[1] !== undefined && x[1] !== '').map(([k, val]) => `<dt>${k}</dt><dd>${escHtml(val)}</dd>`).join('');
+    document.getElementById('hist').innerHTML = r.history.map((h) => `<li><b>v${h.version}: ${h.state === 'valid' ? 'Issued' : 'Revoked'}</b> ${h.reason ? '· ' + escHtml(h.reason) : ''}<div class="mono">${escHtml(h.checksum)}</div></li>`).join('');
+    if (!salt) document.getElementById('nameRes').textContent = 'Open this page from the QR code to enable the name check.';
+    if (!data.evidence) document.getElementById('drop').textContent = 'No PDF fingerprint was registered for this diploma.';
+  }
+}
+
+document.getElementById('name').oninput = async (e) => {
+  const el = document.getElementById('nameRes');
+  if (!salt || !data || !e.target.value.trim()) { el.textContent = salt ? '' : 'Open this page from the QR code to enable the name check.'; return; }
+  const h = await sha256Hex(salt + '|' + normaliseName(e.target.value));
+  const ok = h === data.credentialSubject.holderHash;
+  el.innerHTML = ok ? '<span style="color:var(--ok);font-weight:600">✓ Name matches the registered holder</span>' : '<span style="color:var(--bad)">✕ Name does not match (yet)</span>';
+};
+const drop = document.getElementById('drop'), file = document.getElementById('file');
+drop.onclick = () => data?.evidence && file.click();
+file.onchange = async () => {
+  const f = file.files[0]; if (!f) return;
+  const h = await sha256Hex(await f.arrayBuffer());
+  const ok = h === data.evidence.documentSha256;
+  drop.className = 'drop' + (ok ? ' has' : '');
+  drop.innerHTML = ok ? `✓ ${escHtml(f.name)} is the original document registered by the issuer` : `<span style="color:var(--bad)">✕ ${escHtml(f.name)} does NOT match the registered document. It may have been altered.</span>`;
+};
+
+if (params.get('id')) run(params.get('id')).catch((e) => { document.getElementById('verdict').className = 'verdict invalid'; document.getElementById('verdict').innerHTML = `<div class="icon">!</div><div><h1>Error</h1><p>${escHtml(e.message)}</p></div>`; });
+</script>
+</body>
+</html>

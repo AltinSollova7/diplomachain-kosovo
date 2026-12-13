@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diploma · {{NAME}}</title>
+<style>
+  body { margin: 0; background: #e9ecf3; font-family: Georgia, "Times New Roman", serif; color: #1b2140; }
+  .sheet { width: 1000px; max-width: 96vw; margin: 30px auto; background: #fffdf7; padding: 56px 64px; border: 14px solid #1f3f94; outline: 3px solid #c9a046; outline-offset: -26px; position: relative; }
+  .sheet h3 { text-align: center; letter-spacing: 3px; font-weight: normal; margin: 0; font-size: 15px; text-transform: uppercase; color: #1f3f94; }
+  .sheet h1 { text-align: center; font-size: 54px; margin: 18px 0 6px; color: #1f3f94; }
+  .sheet .sub { text-align: center; font-style: italic; color: #555; }
+  .sheet .name { text-align: center; font-size: 40px; margin: 22px 0 8px; border-bottom: 1px solid #c9a046; padding-bottom: 10px; }
+  .sheet .deg { text-align: center; font-size: 22px; line-height: 1.5; }
+  .foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 44px; font-family: system-ui, sans-serif; font-size: 12px; color: #444; }
+  .qr { text-align: center; } .qr svg { width: 128px; height: 128px; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: #666; max-width: 520px; word-break: break-all; }
+  .print { text-align: center; font-family: system-ui, sans-serif; margin: 10px; }
+  @media print { .print { display: none; } body { background: #fff; } .sheet { margin: 0 auto; } }
+</style>
+</head>
+<body>
+<div class="print"><button onclick="print()">Print / Save as PDF</button></div>
+<div class="sheet">
+  <h3>{{ISSUER}}</h3>
+  <h1>Diploma</h1>
+  <div class="sub">This is to certify that</div>
+  <div class="name">{{NAME}}</div>
+  <div class="deg">has been awarded the degree of <b>{{DEGREE}}</b><br>in <b>{{FIELD}}</b><br>{{FACULTY}} · {{DATE}}</div>
+  <div class="foot">
+    <div>
+      <div><b>Diploma no.</b> {{NUMBER}}</div>
+      <div style="margin-top:8px"><b>Verifiable on the Compellio Registry</b></div>
+      <div class="mono">{{TARID}}</div>
+      <div style="margin-top:6px">Scan the QR code or open the link to verify.</div>
+    </div>
+    <div class="qr">{{QR}}<div>Scan to verify</div></div>
+  </div>
+</div>
+</body>
+</html>

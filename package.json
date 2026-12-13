@@ -1,0 +1,19 @@
+{
+  "name": "diplomachain-kosovo",
+  "version": "1.0.0",
+  "description": "Verifiable digital diplomas on the Compellio Registry API (BlockJump Open Innovation Challenges 2026, Challenge 1)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "mock": "node mock/mock-registry.js",
+    "test": "node test/e2e.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "license": "MIT"
+}

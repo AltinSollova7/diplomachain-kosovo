@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DiplomaChain Kosovo</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/common.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="dot">D</span>DiplomaChain Kosovo</a>
+  <nav><a href="/issuer">Issuer portal</a><a href="/verify">Verify a diploma</a></nav>
+  <span class="spacer"></span><span id="status" class="pill">…</span>
+</div></header>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Diplomas any employer can check with one scan.</h1>
+      <p class="lead">Universities register each diploma on the Compellio Registry. Its fingerprint is anchored on a blockchain, so anyone, in Kosovo or abroad, can confirm in seconds that it is authentic, unchanged and not revoked, without calling the university and without personal data on-chain.</p>
+      <a class="btn" href="/issuer">Open issuer portal</a>
+      <a class="btn ghost" href="/verify">Verify a diploma</a>
+    </div>
+    <div class="card">
+      <h2>How it works</h2>
+      <ol style="margin:0;padding-left:18px">
+        <li><b>Issue.</b> The registrar enters the diploma; the app builds a credential (no name, only a salted hash of it).</li>
+        <li><b>Register.</b> The credential is registered as a TAR on the Compellio Registry API; its SHA-256 checksum is anchored in a smart contract.</li>
+        <li><b>Verify.</b> The employer scans the QR code. The app re-computes the checksum, reads the anchor directly from the chain, checks the issuer wallet and the revocation status.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="card step"><b>No more letters and phone calls</b><span>Today an employer or a foreign university has to contact the issuing faculty to confirm a diploma. That takes days and costs everyone time.</span></div>
+    <div class="card step"><b>Seconds, not weeks</b><span>Employers, embassies and foreign universities verify directly, 24/7, for free.</span></div>
+    <div class="card step"><b>GDPR-ready</b><span>Only hashes and degree data go on the registry; the name is proven by a salted hash printed on the diploma.</span></div>
+  </div>
+</main>
+</body>
+</html>

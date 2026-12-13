@@ -1,0 +1,10 @@
+node_modules/
+data/
+.env
+*.log
+registry/
+tools/
+registry-data/
+check-output.txt
+demo/video/*.webm
+0-check.bat

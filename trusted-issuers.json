@@ -1,0 +1,7 @@
+[
+  {
+    "name": "Demo University of Prishtina",
+    "wallet": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "note": "Local demo wallet (Anvil/Hardhat account #0). In production: one wallet per accredited institution, published by the Kosovo Accreditation Agency."
+  }
+]

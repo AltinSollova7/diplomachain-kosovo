@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Issuer portal · DiplomaChain Kosovo</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/common.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="dot">D</span>DiplomaChain Kosovo</a>
+  <nav><a class="active" href="/issuer">Issuer portal</a><a href="/verify">Verify a diploma</a></nav>
+  <span class="spacer"></span><span id="status" class="pill">…</span>
+</div></header>
+<main>
+  <h1>Issuer portal</h1>
+  <p class="lead">Registrar's office: issue a diploma, register it on the Compellio Registry, revoke it if needed.</p>
+  <div class="grid">
+    <form class="card" id="issue">
+      <h2>Issue a new diploma</h2>
+      <label>Graduate's full name</label>
+      <input name="fullName" required placeholder="e.g. Arta Berisha">
+      <div class="hint">Not registered. Only a salted SHA-256 hash of the name is registered.</div>
+      <label>Degree</label>
+      <select name="degree">
+        <option>Bachelor of Science</option><option>Bachelor of Arts</option>
+        <option>Master of Science</option><option>Master of Arts</option><option>Doctor of Philosophy</option>
+      </select>
+      <label>Field of study</label>
+      <input name="fieldOfStudy" required placeholder="e.g. Computer Engineering">
+      <label>Faculty</label>
+      <input name="faculty" required placeholder="e.g. Faculty of Electrical and Computer Engineering">
+      <div class="row2">
+        <div><label>Graduation date</label><input name="graduationDate" type="date" required></div>
+        <div><label>Average grade</label><input name="grade" placeholder="e.g. 9.1"></div>
+      </div>
+      <div class="row2">
+        <div><label>ECTS</label><input name="ects" type="number" placeholder="180"></div>
+        <div><label>Diploma no. (optional)</label><input name="diplomaNumber" placeholder="auto"></div>
+      </div>
+      <label>Signed diploma PDF (optional)</label>
+      <div class="drop" id="drop">Click to choose a PDF. It is hashed in your browser and never uploaded.</div>
+      <input type="file" id="file" accept="application/pdf" hidden>
+      <div style="margin-top:18px"><button id="issueBtn">Issue &amp; register on Compellio</button></div>
+      <div id="msg"></div>
+    </form>
+    <div class="card">
+      <h2>Issued diplomas</h2>
+      <table><thead><tr><th>Graduate</th><th>Degree</th><th>Status</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="hint">Loading…</td></tr></tbody></table>
+    </div>
+  </div>
+</main>
+<script>
+let docHash = null;
+const drop = document.getElementById('drop'), file = document.getElementById('file');
+drop.onclick = () => file.click();
+file.onchange = async () => {
+  const f = file.files[0]; if (!f) return;
+  docHash = await sha256Hex(await f.arrayBuffer());
+  drop.classList.add('has'); drop.textContent = `✓ ${f.name}: sha256 ${docHash.slice(0, 16)}…`;
+};
+document.querySelector('[name=graduationDate]').value = new Date().toLocaleDateString('sv');
+
+async function load() {
+  const rows = await api('/api/diplomas');
+  document.getElementById('rows').innerHTML = rows.length ? rows.map((r) => `
+    <tr>
+      <td><b>${escHtml(r.fullName)}</b><div class="mono" title="${escHtml(r.tarId)}">${escHtml(r.tarId.split(':').pop().slice(0, 10))}… · v${r.version}</div></td>
+      <td>${escHtml(r.degree)}<div class="hint">${escHtml(r.fieldOfStudy)}</div></td>
+      <td><span class="tag ${r.state}">${r.state}</span></td>
+      <td style="white-space:nowrap">
+        <a class="btn ghost" href="/diploma?id=${encodeURIComponent(r.tarId)}" target="_blank">Diploma</a>
+        <a class="btn ghost" href="${escHtml(r.verifyUrl)}" target="_blank">Verify</a>
+        ${r.state === 'valid' ? `<button class="danger" onclick="revoke('${escHtml(r.tarId)}')">Revoke</button>` : ''}
+      </td>
+    </tr>`).join('') : '<tr><td colspan="4" class="hint">No diplomas issued yet.</td></tr>';
+}
+
+async function revoke(tarId) {
+  const reason = prompt('Reason for revocation (registered as a new version of the TAR):', 'Issued in error');
+  if (reason === null) return;
+  try { await api('/api/diplomas/revoke', { method: 'POST', body: JSON.stringify({ tarId, reason }) }); load(); }
+  catch (e) { alert(e.message); }
+}
+
+document.getElementById('issue').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = document.getElementById('issueBtn'), msg = document.getElementById('msg');
+  const body = Object.fromEntries(new FormData(ev.target));
+  if (docHash) body.documentSha256 = docHash;
+  btn.disabled = true; btn.textContent = 'Registering on Compellio…'; msg.innerHTML = '';
+  try {
+    const r = await api('/api/diplomas', { method: 'POST', body: JSON.stringify(body) });
+    msg.innerHTML = `<div class="toast ok">✓ Registered as TAR v${r.version}<div class="mono">${escHtml(r.tarId)}</div><div class="mono">checksum ${escHtml(r.checksum)}</div><a href="${r.diplomaUrl}" target="_blank">Open diploma with QR code →</a></div>`;
+    ev.target.reset(); docHash = null; drop.classList.remove('has');
+    drop.textContent = 'Click to choose a PDF. It is hashed in your browser and never uploaded.';
+    document.querySelector('[name=graduationDate]').value = new Date().toLocaleDateString('sv');
+    load();
+  } catch (e) { msg.innerHTML = `<div class="toast err">${escHtml(e.message)}</div>`; }
+  btn.disabled = false; btn.textContent = 'Issue & register on Compellio';
+};
+load();
+</script>
+</body>
+</html>
